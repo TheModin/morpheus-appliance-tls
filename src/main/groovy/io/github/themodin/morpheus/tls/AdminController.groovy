@@ -5,6 +5,7 @@ import io.github.themodin.morpheus.tls.core.CertStatus
 import io.github.themodin.morpheus.tls.core.CommandRunner
 import io.github.themodin.morpheus.tls.core.SetupCheck
 import io.github.themodin.morpheus.tls.core.RenewalSettings
+import io.github.themodin.morpheus.tls.core.UpdateCheck
 import io.github.themodin.morpheus.tls.core.TlsProbe
 import com.morpheusdata.core.MorpheusContext
 import com.morpheusdata.core.Plugin
@@ -57,6 +58,7 @@ class AdminController implements PluginController {
          Route.build('/tls/api/setup', 'setup', p),
          Route.build('/tls/api/setup/servers', 'setupServers', ps),
          Route.build('/tls/api/setup/run', 'setupRun', ps),
+         Route.build('/tls/api/update', 'update', p),
          Route.build('/tls/api/settings', 'settings', p),
          Route.build('/tls/api/run', 'run', p)]
     }
@@ -199,6 +201,38 @@ class AdminController implements PluginController {
         if (command == null) return error('The setup script is not part of this build')
         boolean started = setupRunner.start(server, command, mode, model.user?.username ?: '?')
         JsonResponse.of([started: started, message: started ? 'Started' : 'A setup run is already in progress'])
+    }
+
+    static final long UPDATE_TTL_MS = 24L * 60 * 60 * 1000
+    static final long UPDATE_RETRY_MS = 60L * 60 * 1000
+    private volatile Map updateCache
+    private volatile long updateCachedAt = 0L
+
+    /** The plugin's own version, stamped into version.txt at build time (null in tests / unstamped builds). */
+    static String pluginVersion() {
+        try {
+            String v = AdminController.class.getResourceAsStream('/version.txt')?.getText('UTF-8')?.trim()
+            return v && !v.startsWith('@') ? v : null
+        } catch (Throwable ignored) { return null }
+    }
+
+    /** Is a newer release published? Cached for a day (an hour after a failure); switched off by the updateCheck setting. */
+    def update(ViewModel<Map> model) {
+        def denied = guard(model)
+        if (denied != null) return denied
+        if (store.load().updateCheck == 'false') {
+            return JsonResponse.of([enabled: false, current: pluginVersion()])
+        }
+        long now = System.currentTimeMillis()
+        Map cached = updateCache
+        long ttl = (cached != null && cached.error) ? UPDATE_RETRY_MS : UPDATE_TTL_MS
+        if (cached == null || now - updateCachedAt > ttl) {
+            cached = UpdateCheck.check(pluginVersion(), UpdateCheck.DEFAULT_URL, 5000)
+            cached.checkedAt = java.time.Instant.now().toString()
+            updateCache = cached
+            updateCachedAt = now
+        }
+        JsonResponse.of([enabled: true] + cached)
     }
 
     def settings(ViewModel<Map> model) {

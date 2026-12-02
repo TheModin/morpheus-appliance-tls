@@ -12,7 +12,7 @@ Admin page: `https://<your-manager>/plugin/tls/admin`
 - footer badge ("Certificate: 63 days") for users with the permission; hidden for everyone else
 - follows the Morpheus user theme (light/dark)
 
-> Status: v0.11.3. Validated on Morpheus 9.1.0-3 on a VM Essentials manager (staging and production issuance via
+> Status: v0.11.4. Validated on Morpheus 9.1.0-3 on a VM Essentials manager (staging and production issuance via
 > DNS-01/Cloudflare, scheduled renewal of a due certificate, and the one-command setup from a clean state). The
 > "run the setup through Morpheus" option has been tested end to end (dry run, then a real install including the
 > nginx restart) on a manager that is itself a managed instance with an agent.
@@ -116,6 +116,15 @@ outdated.
   validate. Wildcards work with DNS-01.
 - **HTTP-01:** needs port 80 reachable from the internet and a free port 80 for the plugin's temporary responder.
   On a normal appliance nginx owns port 80, so prefer DNS-01. Not validated on a real appliance.
+
+## Update notice
+
+Once a day the admin page asks the public GitHub releases API whether a newer version exists and shows a notice with a
+link to the release page. It only reads; nothing is downloaded or installed (download the jar, check it against
+`SHA256SUMS`, upload it under Administration > Integrations > Plugins). The request carries no data about the
+appliance, only a User-Agent with the plugin version. Untick "Check GitHub once a day for a new plugin version" in the
+settings to turn it off, for example on an air-gapped appliance (the appliance needs outbound HTTPS to
+`api.github.com` otherwise).
 
 ## Security notes
 

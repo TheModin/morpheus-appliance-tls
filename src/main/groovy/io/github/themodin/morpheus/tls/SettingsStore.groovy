@@ -18,9 +18,9 @@ class SettingsStore {
     static final String SETTINGS_KEY = 'secret/appliance-tls/settings'
     static final String LASTRUN_KEY = 'secret/appliance-tls/lastrun'
     static final List<String> KEYS = ['domains', 'contactEmail', 'useStaging', 'challengeType',
-        'cloudflareApiToken', 'cloudflareZoneId', 'renewBeforeDays', 'autoRenew']
+        'cloudflareApiToken', 'cloudflareZoneId', 'renewBeforeDays', 'autoRenew', 'updateCheck']
     static final Map<String, String> DEFAULTS = [useStaging: 'true', challengeType: 'dns-01',
-        renewBeforeDays: '30', autoRenew: 'false']
+        renewBeforeDays: '30', autoRenew: 'false', updateCheck: 'true']
 
     /** The appliance certificate belongs to the whole appliance, so settings live only under the master tenant (id 1 unless told otherwise). */
     static final Long MASTER_ACCOUNT_ID = 1L

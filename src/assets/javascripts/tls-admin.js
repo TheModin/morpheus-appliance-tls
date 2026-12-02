@@ -105,6 +105,19 @@
   }
 
 
+  // ---- "a newer version is available" notice (read-only; nothing is downloaded or installed) ---------------------
+  var updateBox = h('div', {id: 'update-card'});
+  var RELEASE_PREFIX = 'https://github.com/TheModin/morpheus-appliance-tls/';
+  function loadUpdate() {
+    return api('update').then(function (d) {
+      if (!d || d.error || !d.enabled || !d.updateAvailable || String(d.url || '').indexOf(RELEASE_PREFIX) !== 0) { updateBox.replaceChildren(); return; }
+      updateBox.replaceChildren(h('div', {class: 'card update'}, [
+        h('div', {class: 'big', text: 'Version ' + d.latest + ' is available' + (d.prerelease ? ' (pre-release)' : '')}),
+        h('p', {class: 'muted', text: 'You are running ' + d.current + '. Open the release page, download the jar, check it against SHA256SUMS, then upload it under Administration \u203A Integrations \u203A Plugins. Nothing is installed automatically.'}),
+        h('a', {href: d.url, target: '_blank', rel: 'noopener noreferrer', text: 'Release notes and download \u2197'})]));
+    });
+  }
+
   // ---- one-time root-side setup: checklist + one-line command -------------------------------------------------
   var setup = null, setupTimer = null, setupSig = null;
   // one persistent node: render() re-attaches it, so an opened script view survives page refreshes and polling
@@ -273,7 +286,7 @@
 
   function render() {
     var c = state.cert || {}, s = state.settings || {}, st = c.state || 'UNREACHABLE', run = state.running;
-    var kids = [noticeBox, setupBox];
+    var kids = [noticeBox, updateBox, setupBox];
 
     var setupReady = !!(setup && setup.ready);
     var btn = function (text, mode, kind) {
@@ -304,7 +317,9 @@
         field('Cloudflare zone id (optional, auto-detected)', h('input', {type: 'text', id: 'f-cloudflareZoneId', value: s.cloudflareZoneId || ''})),
         field('Renew when fewer than N days remain', h('input', {type: 'number', id: 'f-renewBeforeDays', min: 1, max: 89, value: s.renewBeforeDays || '30'})),
         h('div', {class: 'check'}, [h('input', {type: 'checkbox', id: 'f-autoRenew', checked: s.autoRenew === 'true'}),
-          h('label', {for: 'f-autoRenew', text: 'Renew automatically (checked once a day)'})])]),
+          h('label', {for: 'f-autoRenew', text: 'Renew automatically (checked once a day)'})]),
+        h('div', {class: 'check'}, [h('input', {type: 'checkbox', id: 'f-updateCheck', checked: s.updateCheck !== 'false'}),
+          h('label', {for: 'f-updateCheck', text: 'Check GitHub once a day for a new plugin version (notice only, nothing is sent about this appliance)'})])]),
       h('div', {class: 'actions'}, [h('button', {class: 'primary', text: 'Save settings', onclick: save}), h('span', {id: 'savemsg', class: 'muted'})])]);
     kids.push(form);
 
@@ -327,11 +342,13 @@
     var body = {domains: val('f-domains'), contactEmail: val('f-contactEmail'), useStaging: val('f-useStaging'),
       challengeType: val('f-challengeType'), cloudflareApiToken: val('f-cloudflareApiToken'),
       cloudflareZoneId: val('f-cloudflareZoneId'), renewBeforeDays: val('f-renewBeforeDays'),
-      autoRenew: document.getElementById('f-autoRenew').checked ? 'true' : 'false'};
+      autoRenew: document.getElementById('f-autoRenew').checked ? 'true' : 'false',
+      updateCheck: document.getElementById('f-updateCheck').checked ? 'true' : 'false'};
     var m = document.getElementById('savemsg'); m.textContent = 'Saving\u2026';
     api('settings', body).then(function (d) {
       if (d.error) { m.textContent = 'Error: ' + d.error; return; }
       m.textContent = d.warning ? 'Saved, but: ' + d.warning : 'Saved.';
+      loadUpdate();
       return load().then(function () { var n = document.getElementById('savemsg'); if (n) n.textContent = d.warning ? 'Saved, but: ' + d.warning : 'Saved.'; });
     });
   }
@@ -348,8 +365,10 @@
   // show the Morpheus option (with a spinner) right away; the checklist and the server list fill in as they arrive
   setupBox.replaceChildren(h('p', {class: 'muted'}, [h('span', {class: 'spin', 'aria-hidden': 'true'}), h('span', {text: ' Checking the appliance setup\u2026'})]), morph);
   renderMorph();
-  app.replaceChildren(noticeBox, setupBox);
+  app.replaceChildren(noticeBox, updateBox, setupBox);
   load();
+  loadUpdate();
+  setInterval(loadUpdate, 6 * 60 * 60 * 1000);
   loadSetup();
   morphLoad();
   getCsrf().catch(function () { /* fetched again on the first click */ }); // warm the token so the first click does not wait for it

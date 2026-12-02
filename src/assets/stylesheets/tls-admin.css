@@ -29,3 +29,4 @@ button{padding:7px 14px;border-radius:6px;border:1px solid var(--line);backgroun
 .steps{margin:8px 0 0 18px;padding:0}.steps li{margin:8px 0}.steps code{font-size:12px}
 
 h1 .ver{font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
+.card.update{border-left:8px solid var(--acc)}

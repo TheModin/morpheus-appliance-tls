@@ -48,6 +48,9 @@ appliance.
   account key is `/etc/morpheus/ssl/acme-account.pem` with mode 0600.
 - The admin page and API routes require the `tlsApplianceCert` permission. POST routes require the Morpheus CSRF token
   and an AJAX header.
+- The only outbound request besides Let's Encrypt, the DNS provider and the DoH check is the optional update notice: a
+  read-only GET of the public GitHub releases list (can be switched off in the settings). The response is only used to
+  show a version and a link, and the link is shown only if it points into this repository. Nothing is downloaded or run.
 - The plugin is limited to the master tenant, independent of role permissions: the certificate and the settings are
   appliance-wide, so requests from any other tenant are refused with a 403 and logged. The default Tenant Admin role
   template has the TLS permissions at Full, so this check, not the role setting, is what keeps sub-tenant admins out.
