@@ -2,6 +2,7 @@ package io.github.themodin.morpheus.tls
 
 import com.morpheusdata.core.MorpheusContext
 import com.morpheusdata.core.cypher.MorpheusCypherService
+import com.morpheusdata.model.Account
 import io.reactivex.rxjava3.core.Single
 import spock.lang.Specification
 
@@ -27,6 +28,18 @@ class SettingsStoreSpec extends Specification {
     def setup() {
         MorpheusContext ctx = [getCypher: { -> cy.service }] as MorpheusContext
         store = new SettingsStore(ctx)
+    }
+
+    def "only the master tenant is accepted"() {
+        expect:
+        SettingsStore.isMasterTenant(acct) == expected
+        where:
+        acct                                                   | expected
+        new Account(id: 1L)                                    | true
+        new Account(id: 7L, masterAccount: true)               | true
+        new Account(id: 5L)                                    | false
+        new Account(id: 5L, masterAccount: false)              | false
+        null                                                   | false
     }
 
     def "first save needs the token, because stored settings could not be read"() {

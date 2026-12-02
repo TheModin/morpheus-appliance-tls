@@ -71,12 +71,14 @@ class AdminController implements PluginController {
     }
 
     def admin(ViewModel<Object> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         getRenderer().renderTemplate('hbs/admin', model)
     }
 
     def status(ViewModel<Map> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         Map<String, String> m = store.load()
         RenewalSettings s = store.toRenewalSettings(m, true, false)
         Map cert = CertStatus.collect(s, Instant.now(), CertStatus.tlsProber())
@@ -89,7 +91,8 @@ class AdminController implements PluginController {
      * probe timeout, instead of the full status call.
      */
     def badge(ViewModel<Map> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         long now = System.currentTimeMillis()
         Map cached = badgeCache
         if (cached == null || now - badgeCachedAt > BADGE_TTL_MS) {
@@ -110,7 +113,8 @@ class AdminController implements PluginController {
      * command that carries the whole setup script. The script itself is only included with ?script=1.
      */
     def setup(ViewModel<Map> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         RenewalSettings s = store.toRenewalSettings(store.load(), true, false)
         List<Map<String, Object>> checks = SetupCheck.run(new CommandRunner.Local(), s.helperPath, s.nginxConfPath,
                 s.certPath, s.keyPath)
@@ -161,7 +165,8 @@ class AdminController implements PluginController {
 
     /** Dropdown data for "run the setup through Morpheus". */
     def setupServers(ViewModel<Map> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         try {
             List<ApplianceMatcher.Candidate> ranked = serverCandidates(model)
             ApplianceMatcher.Candidate rec = ApplianceMatcher.recommended(ranked)
@@ -176,7 +181,8 @@ class AdminController implements PluginController {
 
     /** GET: progress of the current/last run. POST {serverId, mode: install|dry-run}: start a run. */
     def setupRun(ViewModel<Map> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         if (!isPost(model)) return JsonResponse.of(setupRunner.state)
         if (!xhr(model)) return forbidden()
         Map body = readBody(model)
@@ -196,7 +202,8 @@ class AdminController implements PluginController {
     }
 
     def settings(ViewModel<Map> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         if (!isPost(model)) return JsonResponse.of(SettingsStore.masked(store.load()))
         if (!xhr(model)) return forbidden()
         Map body = readBody(model)
@@ -216,7 +223,8 @@ class AdminController implements PluginController {
     }
 
     def run(ViewModel<Map> model) {
-        remember(model)
+        def denied = guard(model)
+        if (denied != null) return denied
         if (!isPost(model) || !xhr(model)) return forbidden()
         String mode = readBody(model).mode?.toString()
         if (!(mode in ['check', 'renew', 'force'])) {
@@ -242,10 +250,21 @@ class AdminController implements PluginController {
 
     // ---- helpers -------------------------------------------------------------------------
 
-    private void remember(ViewModel model) {
-        Long id = model.user?.account?.id
-        if (id != null) store.accountId = id
-        if (model.user != null) store.user = model.user
+    /**
+     * Only the master tenant may use the plugin: the settings and the certificate are appliance-wide. A request from
+     * another tenant is refused; a master-tenant request pins the store to the master account and remembers the user
+     * (Cypher writes are checked against a user).
+     * @return null when allowed, otherwise the response to send
+     */
+    private def guard(ViewModel model) {
+        def account = model.user?.account
+        if (!SettingsStore.isMasterTenant(account)) {
+            log.warn('Refused a request from tenant {}: the TLS plugin is limited to the master tenant', account?.id)
+            return error('This plugin is only available to the master tenant', 403)
+        }
+        store.accountId = account.id
+        store.user = model.user
+        return null
     }
 
     private static boolean isPost(ViewModel model) { 'POST'.equalsIgnoreCase(model.request?.method?.toString()) }

@@ -23,7 +23,7 @@ class BadgeProvider extends AbstractGlobalUIComponentProvider {
      */
     @Override
     Boolean show(User user, Account account) {
-        return 'full' == user?.permissions?.get('tlsApplianceCert')
+        return SettingsStore.isMasterTenant(account) && 'full' == user?.permissions?.get('tlsApplianceCert')
     }
 
     @Override

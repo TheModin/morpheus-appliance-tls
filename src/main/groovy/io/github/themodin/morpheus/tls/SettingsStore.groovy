@@ -22,8 +22,15 @@ class SettingsStore {
     static final Map<String, String> DEFAULTS = [useStaging: 'true', challengeType: 'dns-01',
         renewBeforeDays: '30', autoRenew: 'false']
 
+    /** The appliance certificate belongs to the whole appliance, so settings live only under the master tenant (id 1 unless told otherwise). */
+    static final Long MASTER_ACCOUNT_ID = 1L
+
+    static boolean isMasterTenant(Account a) {
+        return a != null && (a.masterAccount == true || a.id == MASTER_ACCOUNT_ID)
+    }
+
     final MorpheusContext morpheus
-    volatile Long accountId = 1L
+    volatile Long accountId = MASTER_ACCOUNT_ID
     /** Cypher writes are checked against a user; remembered from the last admin request. */
     volatile User user
 
