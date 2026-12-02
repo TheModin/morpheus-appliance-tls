@@ -107,7 +107,8 @@ class AdminController implements PluginController {
             badgeCache = cached
             badgeCachedAt = now
         }
-        JsonResponse.of(cached)
+        Map upd = updateInfo()   // cached for a day; null when switched off
+        JsonResponse.of(cached + [updateAvailable: upd?.updateAvailable == true, latestVersion: upd?.updateAvailable == true ? upd.latest : null])
     }
 
     /**
@@ -220,9 +221,13 @@ class AdminController implements PluginController {
     def update(ViewModel<Map> model) {
         def denied = guard(model)
         if (denied != null) return denied
-        if (store.load().updateCheck == 'false') {
-            return JsonResponse.of([enabled: false, current: pluginVersion()])
-        }
+        Map info = updateInfo()
+        JsonResponse.of(info == null ? [enabled: false, current: pluginVersion()] : [enabled: true] + info)
+    }
+
+    /** The cached release lookup, or null when the update check is switched off. */
+    private Map updateInfo() {
+        if (store.load().updateCheck == 'false') return null
         long now = System.currentTimeMillis()
         Map cached = updateCache
         long ttl = (cached != null && cached.error) ? UPDATE_RETRY_MS : UPDATE_TTL_MS
@@ -232,7 +237,7 @@ class AdminController implements PluginController {
             updateCache = cached
             updateCachedAt = now
         }
-        JsonResponse.of([enabled: true] + cached)
+        return cached
     }
 
     def settings(ViewModel<Map> model) {

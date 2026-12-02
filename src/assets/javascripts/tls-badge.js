@@ -7,7 +7,8 @@
   function show(c) {
     var st = c.state || 'UNREACHABLE';
     a.textContent = 'Certificate: ' + (st === 'OK' || st === 'RENEWAL_DUE' ? c.daysRemaining + ' days' : st.replace(/_/g, ' ').toLowerCase()) +
-      (c.lastRunFailed ? ' \u2013 last renewal run failed' : '');
+      (c.lastRunFailed ? ' \u2013 last renewal run failed' : '') + (c.updateAvailable ? ' \u00B7 update available' : '');
+    a.title = c.updateAvailable ? 'TLS plugin version ' + c.latestVersion + ' is available - open the plugin page for details' : '';
     a.className = 'tls-badge ' + (st === 'OK' && !c.lastRunFailed ? 'ok' : st === 'OK' || st === 'RENEWAL_DUE' || st === 'STAGING' ? 'warn' : 'bad');
     a.style.display = 'block';
     avoid();
