@@ -71,7 +71,9 @@ Two steps: upload the plugin, then paste **one command** once on the appliance. 
    script" shows it in readable form and the card prints its SHA-256. The same script is in the release bundle as
    `deploy/morpheus-tls-setup.sh` (`install`, `status`, `uninstall`, `--dry-run`, `--app-user NAME`).
 3. **Permission:** feature permission `tlsApplianceCert` (System Admin has it). Only roles with Full access
-   see the admin page and the badge.
+   see the admin page and the badge. The plugin is **master tenant only**: requests from other tenants get a 403
+   even when their role has the permission. Note that the default Tenant Admin role template has both TLS
+   permissions at Full, so tenant admins will see them listed. To hide them, set both to None on that role.
 4. **First run:** enter domain(s) and e-mail, keep the **STAGING** CA, add the Cloudflare API token, Save,
    **Check now** (verifies the DNS credentials), then **Force renew**. When that works, switch to production and
    Force renew again, then tick **Renew automatically**.

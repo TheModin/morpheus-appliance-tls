@@ -48,6 +48,10 @@ appliance.
   account key is `/etc/morpheus/ssl/acme-account.pem` with mode 0600.
 - The admin page and API routes require the `tlsApplianceCert` permission. POST routes require the Morpheus CSRF token
   and an AJAX header.
+- The plugin is limited to the master tenant, independent of role permissions: the certificate and the settings are
+  appliance-wide, so requests from any other tenant are refused with a 403 and logged. The default Tenant Admin role
+  template has the TLS permissions at Full, so this check, not the role setting, is what keeps sub-tenant admins out.
+  Setting both permissions to None on that template additionally hides them from tenant admins.
 - The setup script is installed by an administrator, never by the plugin, so a plugin upgrade cannot widen its own
   privileges. It validates the sudoers file with `visudo -c`, backs up `/etc/morpheus` first, and restores `morpheus.rb`
   if the reconfigure fails.
